@@ -3,7 +3,8 @@ export type SP = Record<string, string | undefined>;
 const D = 86400000;
 /** Presets are resolved in the branch timezone. `lt` is exclusive. */
 export function resolveRange(sp: SP, tz: string, def = "month") {
-  const key = sp.range ?? def, d0 = startOfLocalDay(tz); let gte: Date, lt: Date;
+  const hasDate = !!(validDate(sp.from) || validDate(sp.to));
+  const key = sp.range === "custom" || (!sp.range && hasDate) ? "custom" : (sp.range ?? def), d0 = startOfLocalDay(tz); let gte: Date, lt: Date;
   if (key === "today") { gte = d0; lt = new Date(+d0 + D); }
   else if (key === "yesterday") { gte = new Date(+d0 - D); lt = d0; }
   else if (key === "week") { gte = startOfLocalWeek(tz); lt = new Date(+d0 + D); }
