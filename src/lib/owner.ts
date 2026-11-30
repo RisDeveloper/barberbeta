@@ -5,10 +5,11 @@ export const EXPENSE_CATS = ["Sewa", "Listrik", "Air", "Peralatan", "Perawatan",
 export const PAY = ["Tunai", "Transfer", "Lainnya"];
 export async function ownerCtx() { const u = await getUser(); if (!u) redirect(process.env.AUTH_URL ?? "/auth"); if (u.role !== "OWNER") redirect(portalHome(u.role)); return u; }
 /** Operating result = net sales + additional income - recorded expenses - commissions. Refunded/cancelled sales are excluded by status; POS sales and manual income stay separate. */
-export async function finance(gte: Date, lt: Date, branchId?: string) {
-  const tx = { status: "COMPLETED" as const, createdAt: { gte, lt }, ...(branchId && { branchId }) }, rec = { voidedAt: null, date: { gte, lt }, ...(branchId && { branchId }) };
+export async function finance(gte: Date, lt: Date, branchId?: string, userId?: string) {
+  const tx = { status: "COMPLETED" as const, createdAt: { gte, lt }, ...(branchId && { branchId }), ...(userId && { OR: [{ artistId: userId }, { cashierId: userId }] }) };
+  const rec = { voidedAt: null, date: { gte, lt }, ...(branchId && { branchId }) };
   const [s, i, e, c] = await Promise.all([prisma.transaction.aggregate({ where: tx, _sum: { totalRp: true }, _count: true }), prisma.incomeRecord.aggregate({ where: rec, _sum: { amountRp: true } }),
-    prisma.expenseRecord.aggregate({ where: rec, _sum: { amountRp: true } }), prisma.commission.aggregate({ where: { status: { not: "REVERSED" }, transaction: tx }, _sum: { amountRp: true } })]);
+    prisma.expenseRecord.aggregate({ where: { ...rec, ...(userId && { userId }) }, _sum: { amountRp: true } }), prisma.commission.aggregate({ where: { status: { not: "REVERSED" }, transaction: tx, ...(userId && { userId }) }, _sum: { amountRp: true } })]);
   const revenue = s._sum.totalRp ?? 0, income = i._sum.amountRp ?? 0, expense = e._sum.amountRp ?? 0, commission = c._sum.amountRp ?? 0;
   return { revenue, count: s._count, income, expense, commission, net: revenue + income - expense - commission };
 }
