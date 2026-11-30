@@ -12,8 +12,8 @@ export const GET = (req: Request) => handle(async () => {
     head = ["Transaksi", "Karyawan", "Jumlah Rp", "Status", "Tanggal"]; data = r.map((x) => [x.transaction.publicId, x.user.name, x.amountRp, st(x.status), x.createdAt.toISOString()]);
   } else {
     const r = await prisma.transaction.findMany({ where: { branchId, createdAt: { gte, lt } }, include: { cashier: { select: { name: true } }, artist: { select: { name: true } } }, orderBy: { createdAt: "asc" }, take: 50000 });
-    head = ["ID", "Tanggal", "Kasir", "Barber", "Layanan", "Harga Rp", "Diskon Rp", "Total Rp", "Tunai Rp", "Kembalian Rp", "Status"];
-    data = r.map((x) => [x.publicId, x.createdAt.toISOString(), x.cashier.name, x.artist.name, x.serviceName, x.priceRp, x.discountRp, x.totalRp, x.cashReceivedRp, x.changeRp, st(x.status)]);
+    head = ["ID", "Tanggal", "Kasir", "Barber", "Layanan", "Metode", "Harga Rp", "Diskon Rp", "Total Rp", "Tunai Rp", "Kembalian Rp", "Status"];
+    data = r.map((x) => [x.publicId, x.createdAt.toISOString(), x.cashier.name, x.barberNames || x.artist.name, x.serviceName, x.paymentMethod, x.priceRp, x.discountRp, x.totalRp, x.cashReceivedRp, x.changeRp, st(x.status)]);
   }
   const csv = [head, ...data].map((row) => row.map(csvEsc).join(",")).join("\n");
   return new Response(csv, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${sp.type ?? "transactions"}.csv"` } });

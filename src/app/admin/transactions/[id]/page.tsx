@@ -5,7 +5,7 @@ export default async function Detail({ params }: { params: { id: string } }) {
     include: { cashier: { select: { name: true } }, artist: { select: { name: true } }, commissions: { include: { user: { select: { name: true } } } } } });
   if (!t) notFound();
   return (<><h1>{t.publicId}</h1><div className="card" style={{ maxWidth: 560 }}>
-    {([["Tanggal", dt(t.createdAt, tz)], ["Status", st(t.status)], ["Kasir", t.cashier.name], ["Barber", t.artist.name], ["Pelanggan", t.customerName ?? "—"], ["Layanan", t.serviceName], ["Harga", rp(t.priceRp)],
+    {([["Tanggal", dt(t.createdAt, tz)], ["Status", st(t.status)], ["Kasir", t.cashier.name], ["Barber", t.barberNames || t.artist.name], ["Pelanggan", t.customerName ?? "—"], ["Layanan", t.serviceName], ["Harga", rp(t.priceRp)],
       ["Diskon", rp(t.discountRp)], ["Total", rp(t.totalRp)], ["Tunai diterima", rp(t.cashReceivedRp)], ["Kembalian", rp(t.changeRp)]] as const).map(([k, v]) => <div className="row" key={k}><span>{k}</span>{v}</div>)}
     <h2 style={{ marginTop: 16 }}>Komisi</h2>{t.commissions.map((c) => <div className="row" key={c.id}><span>{c.user.name}</span>{rp(c.amountRp)} · {st(c.status)}</div>)}
     {t.cancelRequested && (<div className="portal" style={{ marginTop: 12 }}>Pengajuan pembatalan: {t.cancelReason ?? "—"} ({t.cancelKind ? st(t.cancelKind) : "—"}) — diproses kasir.</div>)}</div></>);

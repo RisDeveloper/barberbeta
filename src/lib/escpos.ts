@@ -8,6 +8,7 @@ export type ReceiptData = {
   branding?: string;
   date?: Date;
   service?: string;
+  lines?: { name: string; barbers?: string; priceRp: number }[];
   barber?: string;
   customer?: string;
   priceRp: number;
@@ -52,8 +53,12 @@ export function buildReceipt(data: ReceiptData): Uint8Array {
 
   let s = INIT + BOLD_ON + ctr(data.shop || "TheSystem") + BOLD_OFF + (data.address ? ctr(data.address) : "") + ctr(data.branding || "Powered by The System Pos") + line();
   s += asc(tgl) + "\n" + line();
-  if (data.service) s += wrap("Layanan: " + data.service);
-  if (data.barber) s += wrap("Barber: " + (data.barber || "-"));
+  if (data.lines?.length) for (const l of data.lines) {
+    s += two(l.name, "Rp" + rp(l.priceRp));
+    if (l.barbers) s += wrap("  " + l.barbers);
+  }
+  else if (data.service) s += wrap("Layanan: " + data.service);
+  if (!data.lines?.length && data.barber) s += wrap("Barber: " + (data.barber || "-"));
   if (data.customer) s += wrap("Pelanggan: " + data.customer);
   s += line();
   s += two("Harga", "Rp" + rp(data.priceRp));

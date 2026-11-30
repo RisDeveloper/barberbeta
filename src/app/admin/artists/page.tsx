@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db"; import { ctx } from "@/lib/admin"; import { resolveRange, type SP } from "@/lib/range"; import RangeFilter from "@/components/RangeFilter"; import { startOfLocalDay, startOfLocalWeek, todayLocal, rp } from "@/lib/time";
 export default async function Artists({ searchParams: sp }: { searchParams: SP }) {
   const { tz, branchId } = await ctx(); const R = resolveRange(sp, tz), d0 = startOfLocalDay(tz), w0 = startOfLocalWeek(tz), end = new Date(+d0 + 86400000);
-  const cust = async (gte: Date, lt: Date) => new Map((await prisma.transaction.groupBy({ by: ["artistId"], where: { branchId, status: "COMPLETED", createdAt: { gte, lt } }, _count: true })).map((r) => [r.artistId, r._count]));
+  const cust = async (gte: Date, lt: Date) => { const rs = await prisma.transaction.findMany({ where: { branchId, status: "COMPLETED", createdAt: { gte, lt } }, select: { artistId: true, artistIds: true } }); const m = new Map<string, number>(); for (const r of rs) for (const id of [...new Set([r.artistId, ...r.artistIds])]) m.set(id, (m.get(id) ?? 0) + 1); return m; };
   const earn = async (gte: Date, lt: Date) => new Map((await prisma.commission.groupBy({ by: ["userId"], where: { status: { not: "REVERSED" }, user: { role: "EMPLOYEE", branchId }, transaction: { branchId, status: "COMPLETED", createdAt: { gte, lt } } }, _sum: { amountRp: true } })).map((r) => [r.userId, r._sum.amountRp ?? 0]));
   const [users, cT, cW, cP, eT, eW, eP] = await Promise.all([
     prisma.user.findMany({ where: { branchId, role: "EMPLOYEE", deletedAt: null }, orderBy: { name: "asc" }, select: { id: true, name: true, attendance: { where: { workDate: todayLocal(tz) }, select: { checkOutAt: true } } } }),

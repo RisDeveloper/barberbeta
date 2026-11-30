@@ -6,7 +6,7 @@ export const PAY = ["Tunai", "Transfer", "Lainnya"];
 export async function ownerCtx() { const u = await getUser(); if (!u) redirect(process.env.AUTH_URL ?? "/auth"); if (u.role !== "OWNER") redirect(portalHome(u.role)); return u; }
 /** Operating result = net sales + additional income - recorded expenses - commissions. Refunded/cancelled sales are excluded by status; POS sales and manual income stay separate. */
 export async function finance(gte: Date, lt: Date, branchId?: string, userId?: string) {
-  const tx = { status: "COMPLETED" as const, createdAt: { gte, lt }, ...(branchId && { branchId }), ...(userId && { OR: [{ artistId: userId }, { cashierId: userId }] }) };
+  const tx = { status: "COMPLETED" as const, createdAt: { gte, lt }, ...(branchId && { branchId }), ...(userId && { OR: [{ artistId: userId }, { artistIds: { has: userId } }, { cashierId: userId }] }) };
   const rec = { voidedAt: null, date: { gte, lt }, ...(branchId && { branchId }) };
   const [s, i, e, c, pm] = await Promise.all([prisma.transaction.aggregate({ where: tx, _sum: { totalRp: true }, _count: true }), prisma.incomeRecord.aggregate({ where: rec, _sum: { amountRp: true } }),
     prisma.expenseRecord.aggregate({ where: { ...rec, ...(userId && { userId }) }, _sum: { amountRp: true } }), prisma.commission.aggregate({ where: { status: { not: "REVERSED" }, transaction: tx, ...(userId && { userId }) }, _sum: { amountRp: true } }),

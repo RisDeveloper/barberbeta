@@ -247,7 +247,10 @@ model Transaction {
   serviceId      String
   customer       User?       @relation("customer", fields: [customerId], references: [id])
   customerId     String?
-  serviceName    String // price/name snapshot
+  serviceName    String // price/name snapshot (joined for multi-service)
+  serviceIds     String[] @default([])
+  artistIds      String[] @default([])
+  barberNames    String?
   priceRp        Int
   discountRp     Int
   totalRp        Int
