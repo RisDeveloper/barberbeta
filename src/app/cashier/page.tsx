@@ -1,6 +1,7 @@
 import { guard } from "@/lib/guard"; import { prisma } from "@/lib/db"; import { startOfLocalDay, startOfLocalWeek, startOfLocalMonth, dayStart, validDate, rp } from "@/lib/time";
 import type { SP } from "@/lib/range";
 const P = [["day", "Harian"], ["week", "Mingguan"], ["month", "Bulanan"], ["date", "Per Hari"]] as const;
+const OPEX = ["Sewa", "Listrik", "Air", "Peralatan", "Perawatan", "Perlengkapan", "Pemasaran", "Operasional lain"] as const;
 export default async function Dashboard({ searchParams: sp }: { searchParams: SP }) {
   const u = await guard("CASHIER"); const b = await prisma.branch.findUniqueOrThrow({ where: { id: u.branchId } });
   const p = P.find(([k]) => k === sp.p)?.[0] ?? "day", today = startOfLocalDay(b.timezone);
@@ -11,12 +12,12 @@ export default async function Dashboard({ searchParams: sp }: { searchParams: SP
   const lt = p === "date" ? new Date(+gte + 86400000) : undefined;
   const where = { branchId: u.branchId, cashierId: u.id, status: "COMPLETED" as const, createdAt: lt ? { gte, lt } : { gte } };
   const rec = { branchId: u.branchId, voidedAt: null, date: { gte, lt: lt ?? new Date(+today + 86400000) } };
-  const [a, ca, qa, ex, kb] = await Promise.all([prisma.transaction.aggregate({ where, _sum: { totalRp: true }, _count: true }),
+  const [a, ca, qa, ox, kb] = await Promise.all([prisma.transaction.aggregate({ where, _sum: { totalRp: true }, _count: true }),
     prisma.transaction.aggregate({ where: { ...where, paymentMethod: "Tunai" }, _sum: { totalRp: true } }),
     prisma.transaction.aggregate({ where: { ...where, paymentMethod: "QRIS" }, _sum: { totalRp: true } }),
-    prisma.expenseRecord.aggregate({ where: { ...rec, category: { not: "Kasbon" } }, _sum: { amountRp: true } }),
+    prisma.expenseRecord.aggregate({ where: { ...rec, category: { in: [...OPEX] } }, _sum: { amountRp: true } }),
     prisma.expenseRecord.aggregate({ where: { ...rec, category: "Kasbon" }, _sum: { amountRp: true } })]);
-  const revenue = a._sum.totalRp ?? 0, cash = ca._sum.totalRp ?? 0, qris = qa._sum.totalRp ?? 0, expense = ex._sum.amountRp ?? 0, kasbon = kb._sum.amountRp ?? 0;
+  const revenue = a._sum.totalRp ?? 0, cash = ca._sum.totalRp ?? 0, qris = qa._sum.totalRp ?? 0, opex = ox._sum.amountRp ?? 0, kasbon = kb._sum.amountRp ?? 0;
   const label = p === "date" ? `hari ${new Intl.DateTimeFormat("id-ID", { timeZone: b.timezone, weekday: "long" }).format(gte).toLowerCase()}, ${fmt(gte)}` : P.find(([k]) => k === p)![1].toLowerCase();
   return (<><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 16 }}>
     <h1 style={{ margin: 0 }}>Dasbor</h1><span style={{ fontSize: 13, color: "var(--muted, #5F6368)" }}>{b.name}</span>
@@ -35,10 +36,10 @@ export default async function Dashboard({ searchParams: sp }: { searchParams: SP
     </form>
     <div className="grid stats four">
     <div className="card stat"><small>Pendapatan {label}</small><b>{rp(revenue)}</b></div>
-    <div className="card stat"><small>Pengeluaran {label}</small><b>{rp(expense)}</b></div>
+    <div className="card stat"><small>Pengeluaran operasional {label}</small><b>{rp(opex)}</b></div>
     <div className="card stat"><small>Kasbon {label}</small><b>{rp(kasbon)}</b></div>
-    <div className="card stat"><small>Pendapatan bersih {label}</small><b>{rp(revenue - expense - kasbon)}</b></div>
-    <div className="card stat"><small>Pendapatan tunai {label}</small><b>{rp(cash)}</b></div>
+    <div className="card stat"><small>Pendapatan bersih {label}</small><b>{rp(revenue - opex)}</b></div>
+    <div className="card stat"><small>Pendapatan tunai {label}</small><b>{rp(cash - kasbon)}</b></div>
     <div className="card stat"><small>Pendapatan QRIS {label}</small><b>{rp(qris)}</b></div>
     <div className="card stat"><small>Transaksi {label}</small><b>{a._count}</b></div></div></>);
 }
