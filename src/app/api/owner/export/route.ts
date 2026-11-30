@@ -1,5 +1,5 @@
 export const dynamic = "force-dynamic";
-import { prisma } from "@/lib/db"; import { requireUser, handle } from "@/lib/session"; import { resolveRange, csvEsc, type SP } from "@/lib/range"; import { TZ } from "@/lib/owner"; import { st } from "@/lib/labels";
+import { prisma } from "@/lib/db"; import { requireUser, handle } from "@/lib/session"; import { resolveRange, csvEsc, type SP } from "@/lib/range"; import { TZ } from "@/lib/owner"; import { st } from "@/lib/labels"; import { xlsx } from "@/lib/xlsx";
 export const GET = (req: Request) => handle(async () => {
   await requireUser(["OWNER"]); const sp: SP = Object.fromEntries(new URL(req.url).searchParams), { gte, lt } = resolveRange(sp, TZ), br = sp.branch ? { branchId: sp.branch } : {}, emp = sp.employee || "", iso = (d?: Date | null) => d?.toISOString(); let head: string[], data: unknown[][];
   if (sp.type === "attendance") {
@@ -16,6 +16,10 @@ export const GET = (req: Request) => handle(async () => {
     const r = await prisma.transaction.findMany({ where: { ...br, createdAt: { gte, lt }, ...(emp && { OR: [{ artistId: emp }, { cashierId: emp }] }) }, include: { branch: { select: { name: true } }, cashier: { select: { name: true } }, artist: { select: { name: true } } }, orderBy: { createdAt: "asc" }, take: 50000 });
     head = ["ID", "Cabang", "Tanggal", "Kasir", "Barber", "Layanan", "Total Rp", "Tunai Rp", "Kembalian Rp", "Status"]; data = r.map((x) => [x.publicId, x.branch.name, iso(x.createdAt), x.cashier.name, x.artist.name, x.serviceName, x.totalRp, x.cashReceivedRp, x.changeRp, st(x.status)]);
   }
-  const body = "\uFEFF" + [head, ...data].map((r) => r.map(csvEsc).join(";")).join("\r\n");
-  return new Response(body, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${sp.type ?? "transactions"}.csv"` } });
+  if (sp.format === "csv") {
+    const body = "\uFEFF" + [head, ...data].map((r) => r.map(csvEsc).join(";")).join("\r\n");
+    return new Response(body, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${sp.type ?? "transactions"}.csv"` } });
+  }
+  const name = sp.type ?? "transactions", bytes = xlsx(head, data);
+  return new Response(new Blob([bytes as unknown as BlobPart], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), { headers: { "Content-Disposition": `attachment; filename="${name}.xlsx"` } });
 });
