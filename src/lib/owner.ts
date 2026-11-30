@@ -8,8 +8,10 @@ export async function ownerCtx() { const u = await getUser(); if (!u) redirect(p
 export async function finance(gte: Date, lt: Date, branchId?: string, userId?: string) {
   const tx = { status: "COMPLETED" as const, createdAt: { gte, lt }, ...(branchId && { branchId }), ...(userId && { OR: [{ artistId: userId }, { cashierId: userId }] }) };
   const rec = { voidedAt: null, date: { gte, lt }, ...(branchId && { branchId }) };
-  const [s, i, e, c] = await Promise.all([prisma.transaction.aggregate({ where: tx, _sum: { totalRp: true }, _count: true }), prisma.incomeRecord.aggregate({ where: rec, _sum: { amountRp: true } }),
-    prisma.expenseRecord.aggregate({ where: { ...rec, ...(userId && { userId }) }, _sum: { amountRp: true } }), prisma.commission.aggregate({ where: { status: { not: "REVERSED" }, transaction: tx, ...(userId && { userId }) }, _sum: { amountRp: true } })]);
+  const [s, i, e, c, pm] = await Promise.all([prisma.transaction.aggregate({ where: tx, _sum: { totalRp: true }, _count: true }), prisma.incomeRecord.aggregate({ where: rec, _sum: { amountRp: true } }),
+    prisma.expenseRecord.aggregate({ where: { ...rec, ...(userId && { userId }) }, _sum: { amountRp: true } }), prisma.commission.aggregate({ where: { status: { not: "REVERSED" }, transaction: tx, ...(userId && { userId }) }, _sum: { amountRp: true } }),
+    prisma.transaction.groupBy({ by: ["paymentMethod"], where: tx, _sum: { totalRp: true } })]);
   const revenue = s._sum.totalRp ?? 0, income = i._sum.amountRp ?? 0, expense = e._sum.amountRp ?? 0, commission = c._sum.amountRp ?? 0;
-  return { revenue, count: s._count, income, expense, commission, net: revenue + income - expense - commission };
+  const cash = pm.find((x) => x.paymentMethod === "Tunai")?._sum.totalRp ?? 0, qris = pm.find((x) => x.paymentMethod === "QRIS")?._sum.totalRp ?? 0;
+  return { revenue, count: s._count, income, expense, commission, cash, qris, net: revenue + income - expense - commission };
 }

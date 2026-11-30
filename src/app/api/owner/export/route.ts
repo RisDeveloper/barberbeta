@@ -13,8 +13,8 @@ export const GET = (req: Request) => handle(async () => {
     head = ["Jenis", "Tanggal", "Kategori", "Deskripsi", "Karyawan", "Jumlah Rp", "Pembayaran", "Dibatalkan", "Alasan pembatalan"]; data = [...i.map((x) => ["pendapatan", ...f(x)]), ...e.map((x) => ["pengeluaran", ...f(x, x.user?.name ?? "")])];
     function f(x: any, who = "") { return [iso(x.date), x.category, x.description, who, x.amountRp, x.paymentMethod, x.voidedAt ? "ya" : "", x.voidReason]; }
   } else {
-    const r = await prisma.transaction.findMany({ where: { ...br, createdAt: { gte, lt }, ...(emp && { OR: [{ artistId: emp }, { cashierId: emp }] }) }, include: { branch: { select: { name: true } }, cashier: { select: { name: true } }, artist: { select: { name: true } } }, orderBy: { createdAt: "asc" }, take: 50000 });
-    head = ["ID", "Cabang", "Tanggal", "Kasir", "Barber", "Layanan", "Total Rp", "Tunai Rp", "Kembalian Rp", "Status"]; data = r.map((x) => [x.publicId, x.branch.name, iso(x.createdAt), x.cashier.name, x.artist.name, x.serviceName, x.totalRp, x.cashReceivedRp, x.changeRp, st(x.status)]);
+    const r = await prisma.transaction.findMany({ where: { ...br, createdAt: { gte, lt }, ...(emp && { OR: [{ artistId: emp }, { cashierId: emp }] }), ...(sp.metode && { paymentMethod: sp.metode }) }, include: { branch: { select: { name: true } }, cashier: { select: { name: true } }, artist: { select: { name: true } } }, orderBy: { createdAt: "asc" }, take: 50000 });
+    head = ["ID", "Cabang", "Tanggal", "Kasir", "Barber", "Layanan", "Metode", "Total Rp", "Tunai Rp", "Kembalian Rp", "Status"]; data = r.map((x) => [x.publicId, x.branch.name, iso(x.createdAt), x.cashier.name, x.artist.name, x.serviceName, x.paymentMethod, x.totalRp, x.cashReceivedRp, x.changeRp, st(x.status)]);
   }
   if (sp.format === "csv") {
     const body = "\uFEFF" + [head, ...data].map((r) => r.map(csvEsc).join(";")).join("\r\n");
