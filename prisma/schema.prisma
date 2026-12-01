@@ -251,6 +251,7 @@ model Transaction {
   serviceIds     String[] @default([])
   artistIds      String[] @default([])
   barberNames    String?
+  assignments    Json?
   priceRp        Int
   discountRp     Int
   totalRp        Int
