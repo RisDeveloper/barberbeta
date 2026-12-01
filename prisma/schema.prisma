@@ -351,3 +351,19 @@ model ExpenseRecord {
   @@index([userId, date])
   @@index([branchId, date])
 }
+model DataBackup {
+  id           String   @id @default(cuid())
+  name         String
+  note         String?
+  scopes       String[] @default([])
+  counts       Json
+  payload      Json
+  branchId     String?
+  branchName   String?
+  createdById  String
+  restoredAt   DateTime?
+  restoreCount Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+}
