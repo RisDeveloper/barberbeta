@@ -153,8 +153,7 @@ export default function POS() {
       <div className="r-line" /><div className="r-center">Terima kasih!</div>
     </div></>);
   return (<div className="pos">
-    <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1.4fr)", gap: 16, alignItems: "start" }}>
-      <div style={{ display: "grid", gap: 16 }}>
+    <div style={{ display: "grid", gap: 16 }}>
         <div className="card">
           <h2>1 · Pilih layanan</h2>
           <div className="svcgrid">{services.map((s) => { const count = lines.find((l) => l.serviceId === s.id)?.qty ?? 0; return (<div key={s.id} className={"svc" + (count ? " sel" : "")} title={s.name}>
@@ -221,6 +220,5 @@ export default function POS() {
           {err && <div className="err" role="alert">{err}</div>}
           <button className="btn" disabled={busy || !lineData.length || lineData.some((l) => !l.artistIds.length) || cash < total} onClick={confirm}>{busy ? "Memproses…" : "Konfirmasi transaksi"}</button>
         </div>
-    </div>
   </div>);
 }

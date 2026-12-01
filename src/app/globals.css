@@ -89,7 +89,7 @@ a{color:#8A6A00}
 .card{overflow-x:auto}table{min-width:480px}
 .stats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.stats.four{grid-template-columns:repeat(4,minmax(0,1fr))}.stat b{overflow-wrap:anywhere}
 .tg{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
-.pos{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}.pos>*{min-width:0}
+.pos{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}.pos>*{min-width:0}
 .nav{display:flex;flex-direction:column;gap:8px;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}
 @media(max-width:1024px){th,td{white-space:nowrap}}
 @media(max-width:900px){.pos{grid-template-columns:minmax(0,1fr)}}
