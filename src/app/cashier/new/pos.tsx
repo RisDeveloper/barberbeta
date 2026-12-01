@@ -152,75 +152,61 @@ export default function POS() {
       <div className="r-row"><span>Kembalian</span><span>{rp(done.changeRp)}</span></div>
       <div className="r-line" /><div className="r-center">Terima kasih!</div>
     </div></>);
-  return (<div className="pos">
-    <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", gap: 16, alignItems: "start" }}>
-      <div className="card">
-        <h2>2 · Pelayanan per layanan</h2>
-        <div style={{ display: "flex", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
-          <input className="field" style={{ margin: 0, maxWidth: 200 }} placeholder="Cari barber" value={q} onChange={(e) => setQ(e.target.value)} />
-          <button className={"btn s" + (onlyAvail ? "" : " t")} onClick={() => setOnly(!onlyAvail)}>Hanya yang tersedia</button>
-        </div>
-        {!lineData.length && <div className="portal">Pilih layanan dulu di panel kanan bawah, lalu atur jumlah dan barber di sini.</div>}
-        <div style={{ display: "grid", gap: 12 }}>
-          {lineData.map((l) => (<div key={l.key} style={{ border: "1px solid var(--line, #ddd)", borderRadius: 12, padding: 12 }}>
-            <div className="row"><b>{l.s.name}</b><b>{rp(l.s.priceRp * l.qty)}</b></div>
-            <div style={{ display: "flex", gap: 8, alignItems: "center", margin: "8px 0" }}>
-              <button type="button" className="btn s t" onClick={() => setQty(l.key, l.qty - 1)} disabled={l.qty <= 1}>−</button>
-              <b style={{ minWidth: 24, textAlign: "center" }}>{l.qty}</b>
-              <button type="button" className="btn s t" onClick={() => setQty(l.key, l.qty + 1)} disabled={l.qty >= 50}>+</button>
-              <button type="button" className="btn s t" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>Hapus</button>
-            </div>
-            <div className="portal" style={{ margin: "0 0 8px" }}>Pilih barber: {l.artistIds.length}/{l.qty} terpilih. Boleh lebih sedikit kalau satu barber melayani beberapa.</div>
-            <div className="grid tg">{shown.map((a) => { const on = l.artistIds.includes(a.id); return (<button key={a.id} className={"tile" + (on ? " sel" : "")} disabled={!on && l.artistIds.length >= l.qty} onClick={() => toggleArtist(l.key, a.id)}><b>{a.name}</b><span className={"pill " + (a.available ? "ok" : "mute")}>{a.available ? "Tersedia" : "Belum absen"}</span></button>); })}</div>
-          </div>))}
-        </div>
-      </div>
-      <div style={{ display: "grid", gap: 16 }}>
-        <div className="card">
-          <h2>1 · Pilih layanan</h2>
-          <div className="svcgrid">{services.map((s) => { const count = lines.find((l) => l.serviceId === s.id)?.qty ?? 0; return (<div key={s.id} className={"svc" + (count ? " sel" : "")} title={s.name}>
-            <div className="svcImg"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20 5H4V19L13.2923 9.70649C13.6828 9.31595 14.3159 9.31591 14.7065 9.70641L20 15.0104V5ZM2 3.9934C2 3.44476 2.45531 3 2.9918 3H21.0082C21.556 3 22 3.44495 22 3.9934V20.0066C22 20.5552 21.5447 21 21.0082 21H2.9918C2.44405 21 2 20.5551 2 20.0066V3.9934ZM8 11C6.89543 11 6 10.1046 6 9C6 7.89543 6.89543 7 8 7C9.10457 7 10 7.89543 10 9C10 10.1046 9.10457 11 8 11Z" /></svg></div>
-            <div className="svcTitle" title={s.name} aria-label={s.name}>{s.name.split(" ").map((w, i) => <span key={i}>{w}</span>)}</div>
-            {s.loyaltyPoints ? <div style={{ position: "absolute", top: 6, right: 6, width: 24, height: 24, borderRadius: "50%", background: "#0D652D", color: "#fff", fontSize: 10, display: "flex", alignItems: "center", justifyContent: "center" }}>{s.loyaltyPoints}</div> : null}
-            <div className="svcAction"><span className="svcPrice">{rp(s.priceRp)}</span>
-              <button type="button" className="svcBtn" onClick={() => addService(s)}>{count ? `Tambah (${count})` : "Pilih"}</button></div>
-          </div>); })}</div>
-        </div>
-        <div className="card">
-          <h2>3 · Ringkasan &amp; pembayaran</h2>
-          {lineData.map((l) => <div className="row" key={l.key}><span>{label(l)}</span><span>{lineBarbers(l) || "—"}</span></div>)}
-          <label htmlFor="c">Pelanggan (opsional)</label><input id="c" className="field" value={cust} onChange={(e) => setCust(e.target.value)} />
-          <label htmlFor="d">Diskon (Rp)</label><input id="d" className="field" type="number" min={0} value={disc || ""} onChange={(e) => setDisc(Math.max(0, Math.min(subtotal, Math.floor(+e.target.value || 0))))} />
-          <div className="row"><b>Total</b><b>{rp(total)}</b></div>
-          <div style={{ display: "flex", gap: 8, margin: "8px 0" }}>
-            <button type="button" className={"btn" + (pay === "cash" ? "" : " t")} onClick={() => setPay("cash")}>Tunai</button>
-            <button type="button" className={"btn" + (pay === "qris" ? "" : " t")} onClick={() => setPay("qris")}>QRIS</button>
-          </div>
-          {pay === "cash" && (<>
-            <label htmlFor="r" style={{ display: "block", marginTop: 8 }}>Tunai diterima (Rp)</label>
-            <input id="r" ref={cashRef} className="field" inputMode="numeric" value={cash ? cash.toLocaleString("id-ID") : ""} onChange={(e) => {
-              const input = e.target; const cursor = input.selectionStart ?? input.value.length;
-              const digitsBefore = input.value.slice(0, cursor).replace(/[^0-9]/g, "").length;
-              const digits = input.value.replace(/[^0-9]/g, "");
-              const num = digits ? parseInt(digits, 10) : 0;
-              const formatted = num ? num.toLocaleString("id-ID") : "";
-              input.value = formatted;
-              let pos = 0, count = 0;
-              for (let i = 0; i < formatted.length; i++) { if (/\d/.test(formatted[i])) count++; pos = i + 1; if (count >= digitsBefore) break; }
-              input.selectionStart = input.selectionEnd = pos;
-              setCash(num);
-            }} />
-            <div className="cashgrid">{[1000, 5000, 10000, 20000, 50000, 100000].map((v) => (<button key={v} type="button" className="btn t" onClick={() => setCash((c) => c + v)}>{rp(v)}</button>))}</div>
-            <div style={{ background: "var(--ok-bg, #C4EED0)", color: "var(--ok-fg, #0D652D)", borderRadius: 16, padding: "12px 16px", margin: "4px 0 12px" }}><small>Kembalian</small><div style={{ fontSize: 26, fontWeight: 600 }}>{lineData.length && change >= 0 ? rp(change) : "—"}</div></div>
-          </>)}
-          {pay === "qris" && (<div style={{ textAlign: "center", margin: "8px 0 12px" }}>
-            {!qrisStatic && <div className="err">Set NEXT_PUBLIC_QRIS_STATIC di .env untuk QRIS dinamis.</div>}
-            {qrisStatic && lineData.length > 0 && (<>{qrDataUrl ? <img src={qrDataUrl} alt="QRIS" style={{ maxWidth: "100%", height: "auto" }} /> : <div className="portal">Membuat QR…</div>}<div className="portal" style={{ marginTop: 8 }}>Scan QRIS untuk bayar {rp(total)}</div></>)}
-          </div>)}
-          {err && <div className="err" role="alert">{err}</div>}
-          <button className="btn" disabled={busy || !lineData.length || lineData.some((l) => !l.artistIds.length) || cash < total} onClick={confirm}>{busy ? "Memproses…" : "Konfirmasi transaksi"}</button>
-        </div>
-      </div>
-    </div>
-  </div>);
+  return (<div className="pos"><div className="grid">
+    <div className="card"><h2>1 · Pilih layanan</h2><div className="svcgrid">
+      {services.map((s) => { const count = lines.find((l) => l.serviceId === s.id)?.qty ?? 0; return (<div key={s.id} className={"svc" + (count ? " sel" : "")} title={s.name}>
+        <div className="svcImg"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20 5H4V19L13.2923 9.70649C13.6828 9.31595 14.3159 9.31591 14.7065 9.70641L20 15.0104V5ZM2 3.9934C2 3.44476 2.45531 3 2.9918 3H21.0082C21.556 3 22 3.44495 22 3.9934V20.0066C22 20.5552 21.5447 21 21.0082 21H2.9918C2.44405 21 2 20.5551 2 20.0066V3.9934ZM8 11C6.89543 11 6 10.1046 6 9C6 7.89543 6.89543 7 8 7C9.10457 7 10 7.89543 10 9C10 10.1046 9.10457 11 8 11Z" /></svg></div>
+        <div className="svcTitle" title={s.name} aria-label={s.name}>{s.name.split(" ").map((w, i) => <span key={i}>{w}</span>)}</div>
+        {s.loyaltyPoints ? <div style={{ position: "absolute", top: 6, right: 6, width: 24, height: 24, borderRadius: "50%", background: "#0D652D", color: "#fff", fontSize: 10, display: "flex", alignItems: "center", justifyContent: "center" }}>{s.loyaltyPoints}</div> : null}
+        <div className="svcAction"><span className="svcPrice">{rp(s.priceRp)}</span>
+          <button type="button" className="svcBtn" onClick={() => addService(s)}>{count ? `Tambah (${count})` : "Pilih"}</button></div>
+      </div>); })}</div></div>
+    <div className="card"><h2>2 · Pelayanan per layanan</h2>
+      <div style={{ display: "flex", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
+        <input className="field" style={{ margin: 0, maxWidth: 200 }} placeholder="Cari barber" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className={"btn s" + (onlyAvail ? "" : " t")} onClick={() => setOnly(!onlyAvail)}>Hanya yang tersedia</button></div>
+      {!lineData.length && <div className="portal">Pilih layanan dulu, lalu atur jumlah dan barber di sini.</div>}
+      <div style={{ display: "grid", gap: 12 }}>
+        {lineData.map((l) => (<div key={l.key} style={{ border: "1px solid var(--line, #ddd)", borderRadius: 12, padding: 12 }}>
+          <div className="row"><b>{l.s.name}</b><b>{rp(l.s.priceRp * l.qty)}</b></div>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", margin: "8px 0" }}>
+            <button type="button" className="btn s t" onClick={() => setQty(l.key, l.qty - 1)} disabled={l.qty <= 1}>−</button>
+            <b style={{ minWidth: 24, textAlign: "center" }}>{l.qty}</b>
+            <button type="button" className="btn s t" onClick={() => setQty(l.key, l.qty + 1)} disabled={l.qty >= 50}>+</button>
+            <button type="button" className="btn s t" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>Hapus</button></div>
+          <div className="portal" style={{ margin: "0 0 8px" }}>Pilih barber: {l.artistIds.length}/{l.qty} terpilih. Boleh lebih sedikit kalau satu barber melayani beberapa.</div>
+          <div className="grid tg">{shown.map((a) => { const on = l.artistIds.includes(a.id); return (<button key={a.id} className={"tile" + (on ? " sel" : "")} disabled={!on && l.artistIds.length >= l.qty} onClick={() => toggleArtist(l.key, a.id)}><b>{a.name}</b><span className={"pill " + (a.available ? "ok" : "mute")}>{a.available ? "Tersedia" : "Belum absen"}</span></button>); })}</div>
+        </div>))}
+      </div></div>
+    <div className="card"><h2>3 · Ringkasan &amp; pembayaran</h2>
+      {lineData.map((l) => <div className="row" key={l.key}><span>{label(l)}</span><span>{lineBarbers(l) || "—"}</span></div>)}
+      <label htmlFor="c">Pelanggan (opsional)</label><input id="c" className="field" value={cust} onChange={(e) => setCust(e.target.value)} />
+      <label htmlFor="d">Diskon (Rp)</label><input id="d" className="field" type="number" min={0} value={disc || ""} onChange={(e) => setDisc(Math.max(0, Math.min(subtotal, Math.floor(+e.target.value || 0))))} />
+      <div className="row"><b>Total</b><b>{rp(total)}</b></div>
+      <div style={{ display: "flex", gap: 8, margin: "8px 0" }}>
+        <button type="button" className={"btn" + (pay === "cash" ? "" : " t")} onClick={() => setPay("cash")}>Tunai</button>
+        <button type="button" className={"btn" + (pay === "qris" ? "" : " t")} onClick={() => setPay("qris")}>QRIS</button></div>
+      {pay === "cash" && (<>
+        <label htmlFor="r" style={{ display: "block", marginTop: 8 }}>Tunai diterima (Rp)</label>
+        <input id="r" ref={cashRef} className="field" inputMode="numeric" value={cash ? cash.toLocaleString("id-ID") : ""} onChange={(e) => {
+          const input = e.target; const cursor = input.selectionStart ?? input.value.length;
+          const digitsBefore = input.value.slice(0, cursor).replace(/[^0-9]/g, "").length;
+          const digits = input.value.replace(/[^0-9]/g, "");
+          const num = digits ? parseInt(digits, 10) : 0;
+          const formatted = num ? num.toLocaleString("id-ID") : "";
+          input.value = formatted;
+          let pos = 0, count = 0;
+          for (let i = 0; i < formatted.length; i++) { if (/\d/.test(formatted[i])) count++; pos = i + 1; if (count >= digitsBefore) break; }
+          input.selectionStart = input.selectionEnd = pos;
+          setCash(num);
+        }} />
+        <div className="cashgrid">{[1000, 5000, 10000, 20000, 50000, 100000].map((v) => (<button key={v} type="button" className="btn t" onClick={() => setCash((c) => c + v)}>{rp(v)}</button>))}</div>
+        <div style={{ background: "var(--ok-bg, #C4EED0)", color: "var(--ok-fg, #0D652D)", borderRadius: 16, padding: "12px 16px", margin: "4px 0 12px" }}><small>Kembalian</small><div style={{ fontSize: 26, fontWeight: 600 }}>{lineData.length && change >= 0 ? rp(change) : "—"}</div></div>
+      </>)}
+      {pay === "qris" && (<div style={{ textAlign: "center", margin: "8px 0 12px" }}>
+        {!qrisStatic && <div className="err">Set NEXT_PUBLIC_QRIS_STATIC di .env untuk QRIS dinamis.</div>}
+        {qrisStatic && lineData.length > 0 && (<>{qrDataUrl ? <img src={qrDataUrl} alt="QRIS" style={{ maxWidth: "100%", height: "auto" }} /> : <div className="portal">Membuat QR…</div>}<div className="portal" style={{ marginTop: 8 }}>Scan QRIS untuk bayar {rp(total)}</div></>)}
+      </div>)}
+      {err && <div className="err" role="alert">{err}</div>}
+      <button className="btn" disabled={busy || !lineData.length || lineData.some((l) => !l.artistIds.length) || cash < total} onClick={confirm}>{busy ? "Memproses…" : "Konfirmasi transaksi"}</button></div></div></div>);
 }
