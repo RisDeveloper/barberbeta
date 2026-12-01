@@ -166,7 +166,29 @@ export default function POS() {
           </div>); })}</div>
         </div>
         <div className="card">
-          <h2>3 · Ringkasan &amp; pembayaran</h2>
+          <h2>2 · Pelayanan per layanan</h2>
+          <div style={{ display: "flex", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
+            <input className="field" style={{ margin: 0, maxWidth: 200 }} placeholder="Cari barber" value={q} onChange={(e) => setQ(e.target.value)} />
+            <button className={"btn s" + (onlyAvail ? "" : " t")} onClick={() => setOnly(!onlyAvail)}>Hanya yang tersedia</button>
+          </div>
+          {!lineData.length && <div className="portal">Pilih layanan dulu di panel di atas, lalu atur jumlah dan barber di sini.</div>}
+          <div style={{ display: "grid", gap: 12 }}>
+            {lineData.map((l) => (<div key={l.key} style={{ border: "1px solid var(--line, #ddd)", borderRadius: 12, padding: 12 }}>
+              <div className="row"><b>{l.s.name}</b><b>{rp(l.s.priceRp * l.qty)}</b></div>
+              <div style={{ display: "flex", gap: 8, alignItems: "center", margin: "8px 0" }}>
+                <button type="button" className="btn s t" onClick={() => setQty(l.key, l.qty - 1)} disabled={l.qty <= 1}>−</button>
+                <b style={{ minWidth: 24, textAlign: "center" }}>{l.qty}</b>
+                <button type="button" className="btn s t" onClick={() => setQty(l.key, l.qty + 1)} disabled={l.qty >= 50}>+</button>
+                <button type="button" className="btn s t" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>Hapus</button>
+              </div>
+              <div className="portal" style={{ margin: "0 0 8px" }}>Pilih barber: {l.artistIds.length}/{l.qty} terpilih. Boleh lebih sedikit kalau satu barber melayani beberapa.</div>
+              <div className="grid tg">{shown.map((a) => { const on = l.artistIds.includes(a.id); return (<button key={a.id} className={"tile" + (on ? " sel" : "")} disabled={!on && l.artistIds.length >= l.qty} onClick={() => toggleArtist(l.key, a.id)}><b>{a.name}</b><span className={"pill " + (a.available ? "ok" : "mute")}>{a.available ? "Tersedia" : "Belum absen"}</span></button>); })}</div>
+            </div>))}
+          </div>
+        </div>
+      </div>
+      <div className="card">
+        <h2>3 · Ringkasan &amp; pembayaran</h2>
           {lineData.map((l) => <div className="row" key={l.key}><span>{label(l)}</span><span>{lineBarbers(l) || "—"}</span></div>)}
           <label htmlFor="c">Pelanggan (opsional)</label><input id="c" className="field" value={cust} onChange={(e) => setCust(e.target.value)} />
           <label htmlFor="d">Diskon (Rp)</label><input id="d" className="field" type="number" min={0} value={disc || ""} onChange={(e) => setDisc(Math.max(0, Math.min(subtotal, Math.floor(+e.target.value || 0))))} />
@@ -199,28 +221,6 @@ export default function POS() {
           {err && <div className="err" role="alert">{err}</div>}
           <button className="btn" disabled={busy || !lineData.length || lineData.some((l) => !l.artistIds.length) || cash < total} onClick={confirm}>{busy ? "Memproses…" : "Konfirmasi transaksi"}</button>
         </div>
-      </div>
-      <div className="card">
-        <h2>2 · Pelayanan per layanan</h2>
-        <div style={{ display: "flex", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
-          <input className="field" style={{ margin: 0, maxWidth: 200 }} placeholder="Cari barber" value={q} onChange={(e) => setQ(e.target.value)} />
-          <button className={"btn s" + (onlyAvail ? "" : " t")} onClick={() => setOnly(!onlyAvail)}>Hanya yang tersedia</button>
-        </div>
-        {!lineData.length && <div className="portal">Pilih layanan dulu di panel kiri atas, lalu atur jumlah dan barber di sini.</div>}
-        <div style={{ display: "grid", gap: 12 }}>
-          {lineData.map((l) => (<div key={l.key} style={{ border: "1px solid var(--line, #ddd)", borderRadius: 12, padding: 12 }}>
-            <div className="row"><b>{l.s.name}</b><b>{rp(l.s.priceRp * l.qty)}</b></div>
-            <div style={{ display: "flex", gap: 8, alignItems: "center", margin: "8px 0" }}>
-              <button type="button" className="btn s t" onClick={() => setQty(l.key, l.qty - 1)} disabled={l.qty <= 1}>−</button>
-              <b style={{ minWidth: 24, textAlign: "center" }}>{l.qty}</b>
-              <button type="button" className="btn s t" onClick={() => setQty(l.key, l.qty + 1)} disabled={l.qty >= 50}>+</button>
-              <button type="button" className="btn s t" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>Hapus</button>
-            </div>
-            <div className="portal" style={{ margin: "0 0 8px" }}>Pilih barber: {l.artistIds.length}/{l.qty} terpilih. Boleh lebih sedikit kalau satu barber melayani beberapa.</div>
-            <div className="grid tg">{shown.map((a) => { const on = l.artistIds.includes(a.id); return (<button key={a.id} className={"tile" + (on ? " sel" : "")} disabled={!on && l.artistIds.length >= l.qty} onClick={() => toggleArtist(l.key, a.id)}><b>{a.name}</b><span className={"pill " + (a.available ? "ok" : "mute")}>{a.available ? "Tersedia" : "Belum absen"}</span></button>); })}</div>
-          </div>))}
-        </div>
-      </div>
     </div>
   </div>);
 }
