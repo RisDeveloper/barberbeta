@@ -10,7 +10,7 @@ type Line = { key: string; serviceId: string; qty: number; artistIds: string[] }
 export default function POS() {
   const [services, setS] = useState<S[]>([]), [artists, setA] = useState<A[]>([]);
   const [lines, setLines] = useState<Line[]>([]), [q, setQ] = useState(""), [onlyAvail, setOnly] = useState(false);
-  const [disc, setDisc] = useState(0), [cash, setCash] = useState(0), [cust, setCust] = useState("");
+  const [discPct, setDiscPct] = useState(0), [cash, setCash] = useState(0), [cust, setCust] = useState("");
   const [pay, setPay] = useState<"cash" | "qris">("cash");
   const cashRef = useRef<HTMLInputElement>(null);
   const [qrDataUrl, setQrDataUrl] = useState("");
@@ -36,6 +36,7 @@ export default function POS() {
   const chooseMode = (m: typeof printMode) => { setPrintMode(m); try { localStorage.setItem("receiptPrintMode", m); } catch {} };
   const lineData = lines.map((l) => ({ ...l, s: services.find((s) => s.id === l.serviceId) })).filter((l): l is Line & { s: S } => !!l.s);
   const subtotal = lineData.reduce((n, l) => n + l.s.priceRp * l.qty, 0);
+  const disc = Math.floor(subtotal * discPct / 100);
   const artistNames = new Map(artists.map((a) => [a.id, a.name]));
   const barberText = [...new Set(lineData.flatMap((l) => l.artistIds))].map((id) => artistNames.get(id) ?? "").filter(Boolean).join(" + ");
   const total = Math.max(0, subtotal - disc), change = cash - total;
@@ -44,7 +45,7 @@ export default function POS() {
   useEffect(() => { if (!qrisPayload) { setQrDataUrl(""); return; } let cancelled = false; (async () => { const { default: QRCode } = await import("qrcode"); const url = await QRCode.toDataURL(qrisPayload, { scale: 5, margin: 4 }); if (!cancelled) setQrDataUrl(url); })(); return () => { cancelled = true; }; }, [qrisPayload]);
   const shown = artists.filter((a) => a.name.toLowerCase().includes(q.toLowerCase()) && (!onlyAvail || a.available));
   useEffect(() => { if (pay === "qris") setCash(total); }, [pay, total]);
-  useEffect(() => { if (disc > subtotal) setDisc(subtotal); }, [disc, subtotal]);
+  useEffect(() => { if (discPct > 100) setDiscPct(100); }, [discPct]);
   const label = (l: Line & { s: S }) => l.qty > 1 ? `${l.s.name} x${l.qty}` : l.s.name;
   const lineBarbers = (l: Line) => l.artistIds.map((id) => artistNames.get(id) ?? "").filter(Boolean).join(" + ");
   const addService = (s: S) => setLines((ls) => { const found = ls.find((l) => l.serviceId === s.id); return found ? ls.map((l) => l.key === found.key ? { ...l, qty: Math.min(50, l.qty + 1) } : l) : [...ls, { key: crypto.randomUUID(), serviceId: s.id, qty: 1, artistIds: [] }]; });
@@ -58,7 +59,7 @@ export default function POS() {
     if (!r.ok) { setErr(d.error ?? "Gagal"); (window as any).__showToast?.("err", d.error ?? "Gagal"); return; }
     key.current = undefined; setDone(d); (window as any).__showToast?.("ok", "Transaksi berhasil");
   }
-  function reset() { setDone(null); setLines([]); setDisc(0); setCash(0); setCust(""); load(); }
+  function reset() { setDone(null); setLines([]); setDiscPct(0); setCash(0); setCust(""); load(); }
   async function printBluetooth() {
     if (!done) return;
     try {
@@ -190,7 +191,7 @@ export default function POS() {
         <h2>3 · Ringkasan &amp; pembayaran</h2>
           {lineData.map((l) => <div className="row" key={l.key}><span>{label(l)}</span><span>{lineBarbers(l) || "—"}</span></div>)}
           <label htmlFor="c">Pelanggan (opsional)</label><input id="c" className="field" value={cust} onChange={(e) => setCust(e.target.value)} />
-          <label htmlFor="d">Diskon (Rp)</label><input id="d" className="field" type="number" min={0} value={disc || ""} onChange={(e) => setDisc(Math.max(0, Math.min(subtotal, Math.floor(+e.target.value || 0))))} />
+          <label htmlFor="d">Diskon (%)</label><input id="d" className="field" type="number" min={0} max={100} step={1} value={discPct || ""} onChange={(e) => setDiscPct(Math.max(0, Math.min(100, Math.floor(+e.target.value || 0))))} />
           <div className="row"><b>Total</b><b>{rp(total)}</b></div>
           <div style={{ display: "flex", gap: 8, margin: "8px 0" }}>
             <button type="button" className={"btn" + (pay === "cash" ? "" : " t")} onClick={() => setPay("cash")}>Tunai</button>
