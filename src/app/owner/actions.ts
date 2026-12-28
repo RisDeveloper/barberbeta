@@ -135,13 +135,22 @@ export async function repairAttendance(fd: FormData) {
   const o = await me();
   const from = String(fd.get("from") ?? "").trim(), to = String(fd.get("to") ?? "").trim();
   const branch = String(fd.get("branch") ?? "").trim(), email = String(fd.get("email") ?? "").trim().toLowerCase();
+  const userId = String(fd.get("userId") ?? "").trim();
   const where: any = { status: "LATE" };
   if (from || to) where.workDate = { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) };
   if (branch) where.branchId = branch;
-  if (email) where.user = { email };
+  if (userId) where.userId = userId;
+  else if (email) where.user = { email };
   const { total, fixed, kept } = await repairLateRecords(where);
-  await audit(o.id, "ATTENDANCE_REPAIR", "AttendanceRecord", "", { total, fixed, kept, from, to, branch, email });
+  await audit(o.id, "ATTENDANCE_REPAIR", "AttendanceRecord", "", { total, fixed, kept, from, to, branch, email, userId });
   toast("ok", `Diperbaiki ${fixed} dari ${total} absen terlambat`); done();
+}
+export async function repairOneAttendance(fd: FormData) {
+  const o = await me(), id = String(fd.get("id") ?? "").trim();
+  if (!id) throw new HttpError(400, "Data absensi tidak valid");
+  const { total, fixed, kept } = await repairLateRecords({ id });
+  await audit(o.id, "ATTENDANCE_REPAIR", "AttendanceRecord", id, { total, fixed, kept });
+  toast("ok", fixed ? "Status absen diperbaiki menjadi Hadir" : "Tetap terlambat sesuai jadwal"); done();
 }
 export async function saveReward(fd: FormData) {
   const o = await me(), d = get(z.object({ id: os, name: z.string().min(2), costPoints: pos, discountRp: z.coerce.number().int().min(0).default(0) }), fd);
