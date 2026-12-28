@@ -148,9 +148,9 @@ export async function repairAttendance(fd: FormData) {
 export async function repairOneAttendance(fd: FormData) {
   const o = await me(), id = String(fd.get("id") ?? "").trim();
   if (!id) throw new HttpError(400, "Data absensi tidak valid");
-  const { total, fixed, kept } = await repairLateRecords({ id });
-  await audit(o.id, "ATTENDANCE_REPAIR", "AttendanceRecord", id, { total, fixed, kept });
-  toast("ok", fixed ? "Status absen diperbaiki menjadi Hadir" : "Tetap terlambat sesuai jadwal"); done();
+  const { total, fixed, kept, reasons } = await repairLateRecords({ id });
+  await audit(o.id, "ATTENDANCE_REPAIR", "AttendanceRecord", id, { total, fixed, kept, reasons });
+  toast(fixed ? "ok" : "err", fixed ? "Status absen diperbaiki menjadi Hadir" : (reasons[0] ? `Tetap terlambat: ${reasons[0]}` : "Tetap terlambat sesuai jadwal")); done();
 }
 export async function saveReward(fd: FormData) {
   const o = await me(), d = get(z.object({ id: os, name: z.string().min(2), costPoints: pos, discountRp: z.coerce.number().int().min(0).default(0) }), fd);
